@@ -162,6 +162,11 @@ type Page struct {
 	PrivacyURL string
 }
 
+func cspSource(content string) string {
+	sum := sha256.Sum256([]byte(content))
+	return "'sha256-" + base64.StdEncoding.EncodeToString(sum[:]) + "'"
+}
+
 func Render(ctx *gin.Context, status int, name string, page Page, cfg Config) {
 	// The style and script are embedded application code. CSP permits their exact hashes.
 	style := oauthStyle + cfg.ThemeCSS
@@ -173,9 +178,7 @@ func Render(ctx *gin.Context, status int, name string, page Page, cfg Config) {
 	}
 	page.Script = template.JS(passwordScript)
 	page.PrivacyURL = cfg.PrivacyURL
-	scriptSum := sha256.Sum256([]byte(passwordScript))
-	sum := sha256.Sum256([]byte(style))
-	ctx.Header("Content-Security-Policy", "default-src 'none'; style-src 'sha256-"+base64.StdEncoding.EncodeToString(sum[:])+"'; script-src 'sha256-"+base64.StdEncoding.EncodeToString(scriptSum[:])+"'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'")
+	ctx.Header("Content-Security-Policy", "default-src 'none'; style-src "+cspSource(style)+"; script-src "+cspSource(passwordScript)+"; form-action 'self'; frame-ancestors 'none'; base-uri 'none'")
 	ctx.Header("Content-Type", "text/html; charset=utf-8")
 	ctx.Header("Cache-Control", "no-store")
 	ctx.Header("Pragma", "no-cache")

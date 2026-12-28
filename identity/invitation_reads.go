@@ -21,9 +21,15 @@ const invitationStatusSQL = "CASE WHEN status = 'pending' AND expires_at <= CURR
 
 func invitationSortColumn(field string) (string, error) {
 	switch field {
-	case "id", "email", "role", "created_at", "expires_at":
-		return field, nil
-	case "", "created":
+	case "id":
+		return "id", nil
+	case "email":
+		return "email", nil
+	case "role":
+		return "role", nil
+	case "expires_at":
+		return "expires_at", nil
+	case "", "created", "created_at":
 		return "created_at", nil
 	case "status":
 		return "(" + invitationStatusSQL + ")", nil
