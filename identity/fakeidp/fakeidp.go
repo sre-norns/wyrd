@@ -16,6 +16,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/url"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -176,22 +177,50 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// localCallback accepts only development servers on the same machine.
-func localCallback(u *url.URL) bool {
-	if u.User != nil || u.Fragment != "" || (u.Scheme != "http" && u.Scheme != "https") {
-		return false
+// localCallback constructs the destination from a fixed loopback origin.
+// Development servers can use an ephemeral port.
+func localCallback(u *url.URL) string {
+	if u.User != nil || u.Fragment != "" || u.Opaque != "" {
+		return ""
+	}
+	var origin string
+	switch u.Scheme {
+	case "http":
+		origin = "http://"
+	case "https":
+		origin = "https://"
+	default:
+		return ""
 	}
 	switch u.Hostname() {
-	case "localhost", "127.0.0.1", "::1":
-		return true
+	case "localhost":
+		origin += "localhost"
+	case "127.0.0.1":
+		origin += "127.0.0.1"
+	case "::1":
+		origin += "[::1]"
+	default:
+		return ""
 	}
-	return false
+	if port := u.Port(); port != "" {
+		n, err := strconv.ParseUint(port, 10, 16)
+		if err != nil || n == 0 {
+			return ""
+		}
+		origin += ":" + strconv.FormatUint(n, 10)
+	}
+	return origin + u.EscapedPath()
 }
 
 func (s *Server) authorize(w http.ResponseWriter, r *http.Request, provider string) {
 	q := r.URL.Query()
 	redirect, err := url.Parse(q.Get("redirect_uri"))
-	if err != nil || !localCallback(redirect) || q.Get("client_id") != s.ClientID || q.Get("response_type") != "code" || q.Get("code_challenge_method") != "S256" {
+	if err != nil {
+		writeJSON(w, 400, map[string]string{"error": "invalid_request"})
+		return
+	}
+	callback := localCallback(redirect)
+	if callback == "" || q.Get("client_id") != s.ClientID || q.Get("response_type") != "code" || q.Get("code_challenge_method") != "S256" {
 		writeJSON(w, 400, map[string]string{"error": "invalid_request"})
 		return
 	}
@@ -207,8 +236,7 @@ func (s *Server) authorize(w http.ResponseWriter, r *http.Request, provider stri
 		out.Set("code", code)
 	}
 	s.mu.Unlock()
-	redirect.RawQuery = out.Encode()
-	http.Redirect(w, r, redirect.String(), http.StatusFound)
+	http.Redirect(w, r, callback+"?"+out.Encode(), http.StatusFound)
 }
 
 func (s *Server) token(w http.ResponseWriter, r *http.Request, provider string) {

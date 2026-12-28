@@ -21,7 +21,7 @@ var oauthStyle string
 var oauthHTML string
 
 //go:embed pages/password.js
-var passwordScript string
+var oauthScript string
 
 // ValidPrivacyURL accepts an empty value, an absolute https URL, or a path on
 // this host.
@@ -176,9 +176,9 @@ func Render(ctx *gin.Context, status int, name string, page Page, cfg Config) {
 	if page.ProductName == "" {
 		page.ProductName = "SRE-Norns"
 	}
-	page.Script = template.JS(passwordScript)
+	page.Script = template.JS(oauthScript)
 	page.PrivacyURL = cfg.PrivacyURL
-	ctx.Header("Content-Security-Policy", "default-src 'none'; style-src "+cspSource(style)+"; script-src "+cspSource(passwordScript)+"; form-action 'self'; frame-ancestors 'none'; base-uri 'none'")
+	ctx.Header("Content-Security-Policy", "default-src 'none'; style-src "+cspSource(style)+"; script-src "+cspSource(oauthScript)+"; form-action 'self'; frame-ancestors 'none'; base-uri 'none'")
 	ctx.Header("Content-Type", "text/html; charset=utf-8")
 	ctx.Header("Cache-Control", "no-store")
 	ctx.Header("Pragma", "no-cache")

@@ -6,18 +6,20 @@ import (
 )
 
 func TestLocalCallback(t *testing.T) {
-	for raw, want := range map[string]bool{
-		"http://localhost:8080/callback":      true,
-		"http://127.0.0.1:4567/callback":      true,
-		"https://[::1]/callback":              true,
-		"https://example.org/callback":        false,
-		"//localhost/callback":                false,
-		"https://user@localhost/callback":     false,
-		"https://localhost/callback#fragment": false,
+	for raw, want := range map[string]string{
+		"http://localhost:65536/callback":     "",
+		"https://localhost:9000/callback?a=b": "https://localhost:9000/callback",
+		"http://localhost:8080/callback":      "http://localhost:8080/callback",
+		"http://127.0.0.1:4567/callback":      "http://127.0.0.1:4567/callback",
+		"https://[::1]/callback":              "https://[::1]/callback",
+		"https://example.org/callback":        "",
+		"//localhost/callback":                "",
+		"https://user@localhost/callback":     "",
+		"https://localhost/callback#fragment": "",
 	} {
 		u, err := url.Parse(raw)
 		if err != nil || localCallback(u) != want {
-			t.Errorf("callback %q, want accepted=%t, parse error %v", raw, want, err)
+			t.Errorf("callback %q, want %q, parse error %v", raw, want, err)
 		}
 	}
 }

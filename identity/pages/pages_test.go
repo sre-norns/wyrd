@@ -119,7 +119,7 @@ func TestHeadlineVariantsComeWithTheCopy(t *testing.T) {
 		t.Errorf("a product headline without variants must stay still, got %q", got)
 	}
 	for _, phrase := range DefaultCopy.HeadlineVariants {
-		if strings.Contains(passwordScript, phrase) {
+		if strings.Contains(oauthScript, phrase) {
 			t.Errorf("the shared script names the product phrase %q", phrase)
 		}
 	}
